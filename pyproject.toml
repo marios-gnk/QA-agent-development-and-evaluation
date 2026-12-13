@@ -1,0 +1,17 @@
+[project]
+name = "qa-agent-development-and-evaluation"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "marios-gnk", email = "mariosgnk@outlook.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+qa-agent-development-and-evaluation = "qa_agent_development_and_evaluation:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
