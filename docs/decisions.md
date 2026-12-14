@@ -89,6 +89,7 @@ The exact ESCO property IRIs will be confirmed against the downloaded data when 
   2. The ESCO v1.2 SPARQL endpoint on TriplyDB used in the course notebook, queried page by page and cached.
 - **Choice:** the CSV package, in `data/esco/`. Only `skills_en.csv`, `occupations_en.csv` and `occupationSkillRelations_en.csv` are read.
 - **Rationale:** it works offline, is fast and deterministic, and doesn't depend on a third-party endpoint staying available or accepting about 150k rows of paged queries. The cost is one manual download step, documented in the README.
+- **Update (D4):** the three CSVs are now committed, so the manual download step is gone.
 - **ESCO version:** v1.2.1 (English CSV package; its files are dated 2025-12-16). Only the three files above are kept in `data/esco/`; the rest of the package was deleted as unused.
 
 ### D2.2 Code structure
@@ -148,3 +149,23 @@ The exact ESCO property IRIs will be confirmed against the downloaded data when 
 - **Modelling detail:** `rdfs:label` is an annotation property in OWL, so `kg:preferredLabel` is declared as an `owl:AnnotationProperty` with `rdfs:subPropertyOf rdfs:label`, which keeps the ontology OWL 2 DL. An annotation property can't be declared functional. "At most one per language" is therefore stated in its description and enforced by the pipeline's validation instead: exactly one preferred label per entity, which is also one of its `rdfs:label`s.
 - **Description:** "The single name by which an entity is primarily referred to, chosen among its labels: at most one per language…" It doesn't depend on any data source, in line with D1.4.
 - **Cost:** 16,978 extra triples (one per entity).
+
+---
+
+## D4. Committing the ESCO input data (revises D2.1), 2026-12-14
+
+- **Problem:** with `data/` git-ignored, anyone cloning the repository must download the ESCO package by hand before anything runs. The ESCO portal builds the package on request, so there is no stable URL a script could fetch. This hurts reproducibility.
+- **Size:** the three files the pipeline reads total 39 MB (largest: `occupationSkillRelations_en.csv`, 28 MB), under GitHub's 50 MB per-file warning; gzipped they would total 7.4 MB.
+- **Options:**
+  1. Commit the three CSVs unmodified.
+  2. Commit gzipped copies and read them with pandas.
+  3. Store them with Git LFS.
+  4. Keep them ignored, with the manual download (status quo).
+- **Choice:** option 1. Only these three files are committed; `.gitignore` keeps everything else under `data/` ignored.
+- **Rationale:**
+  - **Reproducible out of the box:** clone, `uv sync`, `uv run populate-kg`, with no manual step and no code change.
+  - **Verifiable:** the files are byte-identical to the official ESCO v1.2.1 download, so anyone can check them against the source.
+  - **Simple:** gzip saves about 32 MB but makes the files harder to inspect and no longer identical to the source; Git LFS needs an extra tool and has tight free quotas.
+  - **Allowed:** ESCO may be reused with attribution under Commission Decision 2011/833/EU; the README gives the attribution.
+- **Cost:** about 39 MB added to the repository history permanently.
+

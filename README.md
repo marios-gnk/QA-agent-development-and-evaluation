@@ -11,16 +11,18 @@ Requirements: [uv](https://docs.astral.sh/uv/). uv installs Python 3.13 itself i
 uv sync            # creates .venv with all dependencies, including dev tools
 ```
 
-### ESCO data (one-time manual download)
+### ESCO data (included)
 
-1. Go to the [ESCO download page](https://esco.ec.europa.eu/en/use-esco/download).
-2. Choose the classification version **ESCO v1.2.1** (the version this project was built and checked with), language **English**, format **CSV**, and download the package.
-3. Unzip it into `data/esco/`, so that these files exist:
-   - `data/esco/skills_en.csv`
-   - `data/esco/occupations_en.csv`
-   - `data/esco/occupationSkillRelations_en.csv`
+The repository includes the three ESCO files the pipeline reads, so no download is needed:
+- `data/esco/skills_en.csv`
+- `data/esco/occupations_en.csv`
+- `data/esco/occupationSkillRelations_en.csv`
 
-The pipeline reads only these three files; the other CSVs in the package can be deleted. `data/` is git-ignored.
+They are unmodified files from the **ESCO v1.2.1** English CSV package (the version this project was built and checked with). The rest of the package is not used and not included.
+
+**Source and attribution:** ESCO (European Skills, Competences, Qualifications and Occupations), © European Union, https://esco.ec.europa.eu/. ESCO is reused under the European Commission's reuse policy (Commission Decision 2011/833/EU).
+
+To use another ESCO version, download the English CSV package from the [ESCO download page](https://esco.ec.europa.eu/en/use-esco/download) and replace these three files.
 
 ## Task 1: Populating the schema with ESCO
 
@@ -59,6 +61,6 @@ src/qa_agent_development_and_evaluation/
 notebooks/    one notebook per task
 tests/        pytest suite and fixtures
 docs/         decisions log
-data/         ESCO download (git-ignored)
+data/esco/    the three ESCO CSVs the pipeline reads (committed)
 outputs/      generated graphs and results (git-ignored)
 ```

@@ -226,5 +226,12 @@ __marimo__/
 CLAUDE.md
 
 # Project data and generated outputs
-data/
+# The three ESCO CSVs the pipeline reads are committed (decision D4);
+# anything else under data/ stays ignored.
+data/*
+!data/esco/
+data/esco/*
+!data/esco/skills_en.csv
+!data/esco/occupations_en.csv
+!data/esco/occupationSkillRelations_en.csv
 outputs/
