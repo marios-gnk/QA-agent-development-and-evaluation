@@ -929,6 +929,7 @@ name = "qa-agent-development-and-evaluation"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "openai" },
     { name = "pandas" },
     { name = "pyoxigraph" },
@@ -944,6 +945,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "numpy", specifier = ">=2.5.5" },
     { name = "openai", specifier = ">=3.68.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyoxigraph", specifier = ">=0.5.14" },

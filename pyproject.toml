@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "numpy>=2.5.5",
     "openai>=3.68.0",
     "pandas>=3.1.2",
     "pyoxigraph>=0.5.14",
@@ -19,6 +20,8 @@ dependencies = [
 qa-agent-development-and-evaluation = "qa_agent_development_and_evaluation:main"
 populate-kg = "qa_agent_development_and_evaluation.population:main"
 text2sparql = "qa_agent_development_and_evaluation.text2sparql:main"
+graph2vector = "qa_agent_development_and_evaluation.graph2vector:main"
+build-vector-index = "qa_agent_development_and_evaluation.graph2vector:build_index_main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]

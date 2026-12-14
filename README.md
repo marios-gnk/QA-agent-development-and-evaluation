@@ -67,13 +67,37 @@ The tool does the following:
 
 It prints every attempted query and the answer. With `--json` it also prints the results given to the LLM (the context Task 3 evaluates) and the model used. In Python: `Text2Sparql().answer(question)`, from `qa_agent_development_and_evaluation.text2sparql`.
 
+## Task 2: Graph2Vector tool
+
+Needs the same `.env` as Text2SPARQL. First embed every skill and occupation (once; takes about a minute and a few cents of OpenAI usage):
+
+```bash
+uv run build-vector-index          # writes outputs/vector-index/
+```
+
+The index is cached. It is rebuilt only when the graph or the embedding model changes (use `--rebuild` to force it). If it is missing, the first question builds it. Then ask a question:
+
+```bash
+uv run graph2vector "Which jobs involve working with animals?"
+uv run graph2vector "Which jobs involve working with animals?" --json   # full result
+```
+
+The tool does the following:
+- an LLM call turns the question into a short search text and an entity type (occupation, skill or both);
+- the search text is embedded with `text-embedding-3-small`;
+- the 5 most similar entities of that type are found by cosine similarity;
+- each one is returned with its links: an occupation's essential and optional skills, or the occupations that need a skill (at most 30 per list, with the total);
+- a second LLM call answers only from these entries.
+
+In Python: `Graph2Vector().answer(question)`, from `qa_agent_development_and_evaluation.graph2vector`.
+
 ## Tests
 
 ```bash
 uv run pytest
 ```
 
-The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL tests use a scripted fake LLM, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
+The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL and Graph2Vector tests use a scripted fake LLM and a fake embedder, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
 
 ## Project layout
 
@@ -84,8 +108,9 @@ src/qa_agent_development_and_evaluation/
   population.py   Task 1 pipeline (populate-kg)
   graph_store.py  loads the populated graph into Oxigraph, runs SELECT/ASK queries
   schema_description.py  schema description for the LLM
-  llm.py          OpenAI chat wrapper
+  llm.py          OpenAI chat and embeddings wrappers
   text2sparql.py  Task 2 Text2SPARQL tool (text2sparql)
+  graph2vector.py Task 2 Graph2Vector tool (build-vector-index, graph2vector)
 notebooks/    one notebook per task
 tests/        pytest suite and fixtures
 docs/         decisions log

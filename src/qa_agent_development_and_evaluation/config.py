@@ -29,3 +29,7 @@ ESCO_OCCUPATION = Namespace("http://data.europa.eu/esco/occupation/")
 # project root (OPENAI_API_KEY=...). The model can be overridden the same way (decision D5).
 ENV_FILE = PROJECT_ROOT / ".env"
 DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
+DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
+
+# --------------------------------------------------------------------------- Graph2Vector (Task 2)
+VECTOR_INDEX_DIR = OUTPUTS_DIR / "vector-index"  # embeddings cache; rebuilt when documents change
