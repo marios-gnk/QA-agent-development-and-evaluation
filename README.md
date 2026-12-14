@@ -110,13 +110,45 @@ The agent does the following:
 
 In Python: `Agent().answer(question)`, from `qa_agent_development_and_evaluation.agent`. The result records the route, the tools used, any fallback, each tool's full result, the context and the answer.
 
+## Task 3: Evaluation
+
+Needs the same `.env`, the populated graph and the vector index. The questions are in [`evaluation/questions.json`](evaluation/questions.json), without reference answers:
+- 16 written for Text2SPARQL (`S01`–`S16`: named entities, exact facts, counts, comparisons);
+- 16 written for Graph2Vector (`V01`–`V16`: entities described by meaning or interest);
+- 6 mixed ones written for both tools (`B01`–`B06`), so the agent's `both` route is scored too.
+
+```bash
+uv run evaluate                                   # all three stages
+uv run evaluate --questions S01,V01,B01           # a few questions only
+uv run evaluate --stage generate|score|summarise  # one stage
+```
+
+Stages:
+1. **generate:** each tool runs on both the Text2SPARQL and the Graph2Vector questions (a 2×2 grid), and the agent runs on every question.
+2. **score:** each run is scored with three reference-free metrics, following the definitions of the RAGAS paper (Es et al., 2023). The judge is `gpt-4.1`; override it with `OPENAI_JUDGE_MODEL`.
+   - **Faithfulness:** the share of the answer's claims supported by the context. For Text2SPARQL the context includes its query.
+   - **Answer relevance:** the mean similarity between the question and 3 questions generated back from the answer; 0 for a noncommittal answer.
+   - **Context relevance:** the share of context units (result rows, or retrieved entities) relevant to the question.
+3. **summarise:** mean scores per system and question set, and the agent's tool-selection accuracy against each question's intended tool.
+
+Each stage skips what is already in its output file, so an interrupted run continues where it stopped; delete `outputs/evaluation/` to start over. A full run makes several hundred OpenAI calls. Outputs (git-ignored), in `outputs/evaluation/`:
+- `runs.jsonl`: every run with its full result;
+- `scores.jsonl`: the judge's claims, verdicts, generated questions and relevant units;
+- `scores.csv`: one row of scores per run;
+- `routing.csv`: the agent's choice per question;
+- `summary.json`, `summary.md`: the tables for the report.
+
+Metric details and their rationale: decisions D8 in [`docs/decisions.md`](docs/decisions.md).
+
+[`notebooks/03_evaluation.ipynb`](notebooks/03_evaluation.ipynb) presents the results from these files, and makes no OpenAI calls. It shows the score tables, a chart per metric, the 2×2 grid, tool-selection accuracy with its confusion matrix, and case studies with the judge's verdicts (including an answer that is faithful to a wrong query result). Open it with the project's `.venv` kernel; it uses matplotlib, which is a dev dependency installed by `uv sync`.
+
 ## Tests
 
 ```bash
 uv run pytest
 ```
 
-The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL, Graph2Vector and agent tests use a scripted fake LLM, a fake embedder and (for the agent) fake tools, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
+The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL, Graph2Vector, agent and evaluation tests use a scripted fake LLM, a fake embedder and (for the agent) fake tools, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
 
 ## Project layout
 
@@ -131,6 +163,8 @@ src/qa_agent_development_and_evaluation/
   text2sparql.py  Task 2 Text2SPARQL tool (text2sparql)
   graph2vector.py Task 2 Graph2Vector tool (build-vector-index, graph2vector)
   agent.py        Task 2 agent that picks the tool(s) (qa-agent)
+  evaluation.py   Task 3 evaluation: runs, judge metrics, summaries (evaluate)
+evaluation/   the Task 3 question sets (questions.json)
 notebooks/    one notebook per task
 tests/        pytest suite and fixtures
 docs/         decisions log

@@ -33,3 +33,8 @@ DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
 
 # --------------------------------------------------------------------------- Graph2Vector (Task 2)
 VECTOR_INDEX_DIR = OUTPUTS_DIR / "vector-index"  # embeddings cache; rebuilt when documents change
+
+# --------------------------------------------------------------------------- Evaluation (Task 3)
+QUESTIONS_PATH = PROJECT_ROOT / "evaluation" / "questions.json"  # committed input (D8.1)
+EVALUATION_DIR = OUTPUTS_DIR / "evaluation"  # runs, scores and summaries
+DEFAULT_JUDGE_MODEL = "gpt-4.1"  # D8.3; override with OPENAI_JUDGE_MODEL

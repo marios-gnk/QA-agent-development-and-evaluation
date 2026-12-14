@@ -425,3 +425,95 @@ Code: `agent.py` (`uv run qa-agent "…"`). It reuses the two tools unchanged.
   2. Keep `"both"` and have the scorer check `route.error`.
 - **Choice:** option 1. The parse error stays in `route.error`, and `tools_used` shows that both tools ran.
 - **Rationale:** the recorded choice is then exactly what the router chose, so the score needs no special case and a routing failure can't be counted as a hit. Running both tools still gives the user the best available answer.
+
+---
+
+## D8. Task 3: evaluation, 2026-12-14
+
+### D8.1 Question sets
+- **Required:** two sets of at least 15 questions about occupations and skills, without reference answers. One is suited to Text2SPARQL (named entities, exact facts, counts, comparisons), the other to Graph2Vector (entities described by meaning, topic or interest).
+- **Options:**
+  1. Only the two required sets.
+  2. Add a small third set of mixed questions whose intended tool is `both`.
+- **Choice:** option 2, about 6 mixed questions.
+- **Rationale:** the router has three outputs (D7.1). With only the two required sets, the `both` route is never scored, so tool-selection accuracy would cover two of three outputs. The two required sets stay exactly as the assignment defines them, and the RAG metrics are reported per set, so the extra set does not change the required results.
+- **Leakage constraint:** no question may use the entities or questions of the Text2SPARQL few-shot examples (D5.3), the Graph2Vector planning examples (D6.5) or the router examples (D7.4).
+
+### D8.2 Computing the metrics
+- **Metrics (reference-free):** faithfulness, answer relevance, context relevance.
+- **Options:**
+  1. The RAGAS library.
+  2. Our own LLM judge that follows the metric definitions of the RAGAS paper (Es et al., 2023, *RAGAS: Automated Evaluation of Retrieval Augmented Generation*).
+  3. A single 1–5 LLM rating per metric (TruLens-style).
+- **Choice:** option 2.
+- **Rationale:**
+  - **Transparent:** every judge prompt is in our code and can be quoted in the report, which is the same reason the tools use the OpenAI SDK directly rather than LangChain (D5.4). RAGAS hides its prompts, adds LangChain dependencies and changes its API often.
+  - **Standard definitions:** the metrics are the published ones, so the scores mean what the paper says they mean, without depending on the library.
+  - **Finer than a rating:** claim- and unit-level scores (option 2) show *why* a score is low; a single 1–5 rating (option 3) doesn't.
+  - **Testable:** the judge goes through the `ChatModel`/`Embedder` interfaces (`llm.py`), so the tests use fakes.
+
+### D8.3 Judge model
+- **Options:** `gpt-4.1`; `gpt-4.1-mini` (the tools' own model).
+- **Choice:** `gpt-4.1` at temperature 0.
+- **Rationale:** a judge from the same model as the generator tends to favour its own outputs (self-preference bias). A stronger model is also more reliable at the claim-by-claim checks faithfulness needs. The extra cost is small at this size.
+
+### D8.4 Experiment design
+- **Options:**
+  1. Each tool on its own set only.
+  2. Both tools on both required sets (a 2×2 grid), plus the agent on every question.
+- **Choice:** option 2. The agent also runs on the mixed set (D8.1), and its answers are scored with the same metrics.
+- **Rationale:** the off-diagonal cells (each tool on the other tool's questions) show where each tool is weak. This is the evidence that routing is worth doing. Option 1 can only show that each tool does well on questions written for it.
+
+### D8.5 Metric definitions
+All three follow the RAGAS paper (D8.2). Each score is in [0, 1].
+- **Faithfulness:** the judge splits the answer into atomic claims, then marks each claim as supported or not by the context. Score = supported claims ÷ claims.
+- **Answer relevance:** the judge writes 3 questions that the answer would answer, and flags whether the answer is noncommittal (evasive, or "no information"). Score = mean cosine similarity between the original question and the generated ones (`text-embedding-3-small`, as in D6.2), or **0 if the answer is noncommittal**, as in the paper.
+- **Context relevance:** the share of context units relevant to the question (unit: D8.6).
+
+### D8.6 Context-relevance unit
+- **Options:**
+  1. Natural units: one per result row (Text2SPARQL) and one per retrieved entity (Graph2Vector). The judge returns the numbers of the relevant units.
+  2. The paper's method: the judge copies out the relevant sentences; score = extracted ÷ total sentences.
+  3. Every line of the context, for both tools.
+- **Choice:** option 1.
+- **Rationale:**
+  - **Each tool is judged on what its retrieval returns:** a query returns rows and the similarity search returns entities.
+  - **Robust:** the judge returns numbers, not copied text, so a 200-row table can't be miscopied or half-extracted (option 2).
+  - **Format doesn't distort it:** a Graph2Vector entry mixes a description line with long list lines, so a line count (option 3) would depend on formatting.
+- **Details:**
+  - Text2SPARQL: the count line and the column header are shown to the judge but are not units. An ASK result is one unit.
+  - Agent with both tools: the units of both sections, pooled.
+  - A context with no units (no query could be run, no rows) has an undefined score (D8.7).
+- **Known limit:** the two tools' units differ in size (a row vs an entity with its lists), so their context-relevance scores measure the same idea, *how much of what was retrieved is relevant*, at different granularities. The report must say so.
+
+### D8.7 Undefined scores
+- **Options for an answer with no claims** (e.g. "the knowledge graph contains no information about this"): leave it undefined and report the count; score it 1.0.
+- **Choice:** undefined. Such answers are left out of the faithfulness mean, and their count is reported next to it. The same rule applies to context relevance when the context has no units.
+- **Rationale:** scoring 1.0 would raise the mean for a tool that gives up often. Answer relevance already scores such answers 0 (noncommittal, D8.5), so they are not let off.
+
+### D8.8 Repetitions
+- **Options:** one run; three runs with mean ± sd.
+- **Choice:** one run. Generation and judging use temperature 0.
+- **Rationale:** about 40 questions × 3 systems already make several hundred judge calls. OpenAI output is not fully deterministic even at temperature 0; the report states this as a limitation.
+
+### D8.9 The judge sees the SPARQL query (revision after the first live smoke test)
+- **Problem:** the answering LLM sees the SPARQL query along with its results (D5.7, D7.2), but the recorded context holds only the results. A table can lack the constraint that makes its rows an answer: for "Which occupations require SQL?" a query may return only an `occupationName` column. A judge without the query can't tell why the rows answer the question.
+- **Options:**
+  1. The judge sees the query and the results. The query is shown before the results for faithfulness and as background (not a unit) for context relevance.
+  2. Results only, exactly the context recorded in D5.7.
+- **Choice:** option 1. The recorded context is unchanged; only what the judge is given changes (`evaluation.judged_context`). Graph2Vector contexts are unaffected.
+- **Rationale:** faithfulness should measure whether the answer follows from the evidence the answering LLM had, and the query is part of that evidence.
+- **Evidence from the smoke test (3–4 questions, same runs scored both ways):**
+  - **Stricter where it should be.** The agent on "Which occupations require SQL as an essential skill?" ran a query on `kg:requiresSkill`, not `kg:requiresEssentialSkill`. The answer still called SQL *essential* for the four occupations. With the results only, the judge scored faithfulness 1.0. With the query, it marked the four "essential" claims unsupported (0.5 overall). That is a real error, and only the query shows it.
+  - **Retrieval errors move to context relevance.** For "Which jobs involve working at sea?", Text2SPARQL filtered descriptions on the substring "sea", which also matches "re*sea*rch", and got 333 rows, mostly irrelevant. The answer picked the sea-related names among them. Without the query, faithfulness was 0.0; with it, 0.917: the listed jobs are in the retrieved rows, and only "333 occupations involve working at sea" was unsupported. Context relevance stayed 0.055 and records the bad retrieval. This is the split the RAGAS paper intends: faithfulness for generation, context relevance for retrieval.
+- **Also seen:** standalone Text2SPARQL returned no rows for the SQL question in one run, while the agent's Text2SPARQL call, on the same question, returned 4 rows. This is the run-to-run variation at temperature 0 that D8.8 lists as a limitation.
+
+### D8.10 Files
+- **Questions:** `evaluation/questions.json` (committed; an input, like the ESCO files). Each question has an id (`S…` Text2SPARQL set, `V…` Graph2Vector set, `B…` mixed set), its intended tool and its text. A test checks the set sizes and that no question reuses the prompt examples' entities (D5.3, D6.5, D7.4).
+- **Results** in `outputs/evaluation/` (regenerable with `uv run evaluate`):
+  - `runs.jsonl`: every (question, system) run, with the full tool or agent result (queries, hits, route, context, answer) and its time;
+  - `scores.jsonl`: the judge's output per run (claims and verdicts, generated questions and similarities, relevant units);
+  - `scores.csv`: one row per run with its three scores;
+  - `routing.csv`: the agent's choice per question against the intended tool;
+  - `summary.json`, `summary.md`: mean scores per system and set; selection accuracy and its confusion matrix.
+- **Resumable stages:** `generate`, `score` and `summarise` each skip work already in their output file, so an interrupted run (API error, rate limit) continues where it stopped. To start over, delete `outputs/evaluation/`.
