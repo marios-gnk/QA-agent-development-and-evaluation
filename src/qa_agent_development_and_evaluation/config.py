@@ -1,0 +1,25 @@
+"""Project-wide paths and namespaces, shared by the pipeline, tools, agent and evaluation."""
+
+from pathlib import Path
+
+from rdflib import Namespace
+
+# src/qa_agent_development_and_evaluation/config.py -> project root is three levels up.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+DATA_DIR = PROJECT_ROOT / "data"
+ESCO_DIR = DATA_DIR / "esco"
+ESCO_SKILLS_CSV = ESCO_DIR / "skills_en.csv"
+ESCO_OCCUPATIONS_CSV = ESCO_DIR / "occupations_en.csv"
+ESCO_RELATIONS_CSV = ESCO_DIR / "occupationSkillRelations_en.csv"
+
+SCHEMA_PATH = PROJECT_ROOT / "ontologies" / "skills-and-occupations.rdf"
+
+OUTPUTS_DIR = PROJECT_ROOT / "outputs"
+POPULATED_GRAPH_PATH = OUTPUTS_DIR / "skills-and-occupations-esco.ttl"
+POPULATION_STATS_PATH = OUTPUTS_DIR / "population-stats.json"
+
+KG = Namespace("http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#")
+# Prefixes used only to make the Turtle output compact; they add no triples.
+ESCO_SKILL = Namespace("http://data.europa.eu/esco/skill/")
+ESCO_OCCUPATION = Namespace("http://data.europa.eu/esco/occupation/")

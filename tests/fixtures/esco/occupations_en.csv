@@ -1,0 +1,4 @@
+conceptType,conceptUri,iscoGroup,preferredLabel,altLabels,hiddenLabels,description,definition
+Occupation,http://data.europa.eu/esco/occupation/o1,2512,software developer,"programmer
+coder",,Builds software systems.,
+Occupation,http://data.europa.eu/esco/occupation/o2,2519,software tester,,,Tests software systems.,

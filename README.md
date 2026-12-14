@@ -1,2 +1,64 @@
 # QA-agent-development-and-evaluation
-Development and evaluation of an agent that retrieves information from a knowledge graph about occupations and skills
+Development and evaluation of an agent that retrieves information from a knowledge graph about occupations and skills.
+
+Assignment 4 of *Knowledge Graphs with Large Language Models* (MSc in AI and Data Science, AUEB). Design decisions and their rationale are logged in [`docs/decisions.md`](docs/decisions.md).
+
+## Setup
+
+Requirements: [uv](https://docs.astral.sh/uv/). uv installs Python 3.13 itself if needed.
+
+```bash
+uv sync            # creates .venv with all dependencies, including dev tools
+```
+
+### ESCO data (one-time manual download)
+
+1. Go to the [ESCO download page](https://esco.ec.europa.eu/en/use-esco/download).
+2. Choose the classification version **ESCO v1.2.1** (the version this project was built and checked with), language **English**, format **CSV**, and download the package.
+3. Unzip it into `data/esco/`, so that these files exist:
+   - `data/esco/skills_en.csv`
+   - `data/esco/occupations_en.csv`
+   - `data/esco/occupationSkillRelations_en.csv`
+
+The pipeline reads only these three files; the other CSVs in the package can be deleted. `data/` is git-ignored.
+
+## Task 1: Populating the schema with ESCO
+
+```bash
+uv run populate-kg
+```
+
+The command does the following:
+- reads the schema `ontologies/skills-and-occupations.rdf`, which it never modifies;
+- adds every ESCO skill and occupation under its ESCO IRI, typed `kg:Skill` / `kg:Occupation`;
+- adds their English preferred and alternative labels (`rdfs:label`), marks the preferred one with `kg:preferredLabel`, and adds their description and definition (`rdfs:comment`);
+- links each occupation to its essential and optional skills (`kg:requiresEssentialSkill` / `kg:requiresOptionalSkill`, plus the parent `kg:requiresSkill`);
+- validates the result and writes it.
+
+Outputs (git-ignored; each run replaces them):
+- `outputs/skills-and-occupations-esco.ttl`: the populated graph (schema plus ESCO instances), in Turtle.
+- `outputs/population-stats.json`: counts for the report (entities, labels, comments, links, triples).
+
+[`notebooks/01_population.ipynb`](notebooks/01_population.ipynb) runs the same pipeline. It then shows the statistics, an example occupation, the distribution of skills per occupation, and a sample SPARQL query. Open it with the project's `.venv` kernel (for example in VS Code or Jupyter).
+
+## Tests
+
+```bash
+uv run pytest
+```
+
+The tests run the pipeline on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download.
+
+## Project layout
+
+```
+ontologies/   the schema (no instances)
+src/qa_agent_development_and_evaluation/
+  config.py       shared paths and namespaces
+  population.py   Task 1 pipeline (populate-kg)
+notebooks/    one notebook per task
+tests/        pytest suite and fixtures
+docs/         decisions log
+data/         ESCO download (git-ignored)
+outputs/      generated graphs and results (git-ignored)
+```

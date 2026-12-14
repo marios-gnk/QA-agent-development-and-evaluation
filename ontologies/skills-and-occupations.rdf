@@ -17,6 +17,28 @@
     <!--
     ///////////////////////////////////////////////////////////////////////////////////////
     //
+    // Annotation properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+
+
+
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#preferredLabel -->
+
+    <owl:AnnotationProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#preferredLabel">
+        <rdfs:subPropertyOf rdf:resource="http://www.w3.org/2000/01/rdf-schema#label"/>
+        <rdfs:label xml:lang="en">preferred label</rdfs:label>
+        <rdfs:comment xml:lang="en">The single name by which an entity is primarily referred to, chosen among its labels: at most one per language. The same text is also stored as an rdfs:label, alongside any other names of the entity.</rdfs:comment>
+    </owl:AnnotationProperty>
+
+
+
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
     // Object Properties
     //
     ///////////////////////////////////////////////////////////////////////////////////////

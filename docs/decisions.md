@@ -60,6 +60,7 @@ Because the schema no longer refers to ESCO, the mapping lives in the Task 1 pip
 | essential-skill relation (`esco:hasEssentialSkill`) | `kg:requiresEssentialSkill` + `kg:requiresSkill` |
 | optional-skill relation (`esco:hasOptionalSkill`) | `kg:requiresOptionalSkill` + `kg:requiresSkill` |
 | English preferred and alternative labels | `rdfs:label` |
+| English preferred label (again) | `kg:preferredLabel` (added in D3) |
 | English description and definition | `rdfs:comment` |
 
 The exact ESCO property IRIs will be confirmed against the downloaded data when the pipeline is built.
@@ -77,3 +78,73 @@ The exact ESCO property IRIs will be confirmed against the downloaded data when 
 | `owl:AllDisjointClasses` | all 5 classes |
 | `owl:FunctionalProperty` | `annualSalary`, `countryCode`, `yearsOfExperience`, `gpa`, `heldBy`, `awardedTo`, `involvesOccupation` |
 | `countryCode` range → `xsd:string` with pattern `[A-Z]{2}` | `countryCode` |
+
+---
+
+## D2. Task 1 population pipeline, 2026-12-14
+
+### D2.1 Data source
+- **Options:**
+  1. The ESCO English CSV package, downloaded once from the ESCO portal.
+  2. The ESCO v1.2 SPARQL endpoint on TriplyDB used in the course notebook, queried page by page and cached.
+- **Choice:** the CSV package, in `data/esco/`. Only `skills_en.csv`, `occupations_en.csv` and `occupationSkillRelations_en.csv` are read.
+- **Rationale:** it works offline, is fast and deterministic, and doesn't depend on a third-party endpoint staying available or accepting about 150k rows of paged queries. The cost is one manual download step, documented in the README.
+- **ESCO version:** v1.2.1 (English CSV package; its files are dated 2025-12-16). Only the three files above are kept in `data/esco/`; the rest of the package was deleted as unused.
+
+### D2.2 Code structure
+- **Options:**
+  1. The logic in a module, plus a thin notebook.
+  2. Everything in one notebook (as in week 3).
+- **Choice:** `src/qa_agent_development_and_evaluation/population.py`, run as `uv run populate-kg`. It shares paths and namespaces through `config.py`. `notebooks/01_population.ipynb` calls the same code and presents the results.
+- **Rationale:** Tasks 2 and 3 import the same configuration and graph-loading code, the pipeline can be tested (`tests/test_population.py`, on small fixtures), and the whole pipeline runs with one command.
+
+### D2.3 Output format
+- **Options:** Turtle, RDF/XML (the schema's format), or both.
+- **Choice:** Turtle, `outputs/skills-and-occupations-esco.ttl`. The file contains the schema plus the instances.
+- **Rationale:** at about 400k triples, Turtle is far more compact and readable than RDF/XML, and faster to load in Tasks 2 and 3. Protégé can still open it.
+
+### D2.4 Labels (revised by D3)
+- **Problem:** the task specifies that preferred and alternative labels both become `rdfs:label`, so the graph can't tell which label is an entity's main name.
+- **Options:** follow the specification strictly, or also mark the preferred label with `skos:prefLabel`.
+- **Choice:** follow it strictly, using only `rdfs:label`.
+- **Consequence for Tasks 2 and 3:** every entity has several names. Text2SPARQL answers must group them (e.g. `SAMPLE`/`GROUP_CONCAT`), and Graph2Vector should use all of them when matching.
+- **Outcome:** running the pipeline showed this to be inadequate, so D3 revises it.
+
+### D2.5 Data handling rules
+- Only the columns listed in D1.6 are read. Hidden labels, ISCO groups, skill types, reuse levels, hierarchies, statuses and other languages are ignored, so nothing else from ESCO is added.
+- Values are trimmed, and `altLabels` is split on newlines.
+- A description and a definition with identical text produce one `rdfs:comment`; an RDF graph is a set.
+- **The pipeline stops on bad input instead of guessing:**
+  - a missing file;
+  - a missing column;
+  - a concept with no IRI or no preferred label;
+  - two different rows with the same IRI;
+  - a `relationType` other than `essential` or `optional`.
+- A relation whose occupation or skill is not in the CSVs is skipped and counted (`skipped_relations` in the stats), not added, so a link never points to an untyped entity.
+- If ESCO lists the same occupation–skill pair as both essential and optional, both links are kept, because both are in the source. They are counted as `pairs_both_essential_and_optional`.
+- **Validation runs before saving:**
+  - the schema triples are all still present;
+  - the instance sets equal the input, and no IRI is both a skill and an occupation (the classes are disjoint);
+  - only the allowed predicates were added;
+  - every literal is `@en`;
+  - every link goes from an occupation to a skill;
+  - the essential and optional links together equal the `requiresSkill` links.
+- **Reload check:** the saved file is reloaded and compared with the in-memory graph. Blank nodes from the schema's axioms are matched up to renaming.
+
+---
+
+## D3. Preferred label property (revises D2.4), 2026-12-14
+
+- **Evidence:** with only `rdfs:label`, the graph can't say which of an entity's names is its main one, and picking one gives misleading names. ESCO's alternative labels include narrower terms: "computer programming" has 55 alternative labels, including programming languages. In the notebook, choosing each skill's alphabetically first label listed "ALGOL", "Anjuta" and "Bcfg2" as essential skills of a software developer. These are alternative labels of "computer programming", "integrated development environment software" and "tools for software configuration management". The same problem would affect Text2SPARQL answers and Graph2Vector contexts.
+- **Options:**
+  1. Add a schema property `kg:preferredLabel`, a subproperty of `rdfs:label`.
+  2. Reuse `skos:prefLabel`.
+  3. Keep the graph strict and fix only the notebook's display.
+- **Choice:** option 1. Each skill and occupation also gets `kg:preferredLabel "…"@en` for its preferred label.
+- **Rationale:**
+  - **Satisfies the task:** every preferred and alternative label is still an `rdfs:label`. The preferred label is additionally marked, so nothing is removed or replaced. Declaring it a subproperty of `rdfs:label` states that a preferred label is a kind of label.
+  - **Stays inside our own schema:** `skos:prefLabel` would bring in an external vocabulary, and it is not a subproperty of `rdfs:label`.
+  - **Fixes the cause, not just the display:** a notebook-only fix would leave Tasks 2 and 3 without a reliable name for each entity.
+- **Modelling detail:** `rdfs:label` is an annotation property in OWL, so `kg:preferredLabel` is declared as an `owl:AnnotationProperty` with `rdfs:subPropertyOf rdfs:label`, which keeps the ontology OWL 2 DL. An annotation property can't be declared functional. "At most one per language" is therefore stated in its description and enforced by the pipeline's validation instead: exactly one preferred label per entity, which is also one of its `rdfs:label`s.
+- **Description:** "The single name by which an entity is primarily referred to, chosen among its labels: at most one per language…" It doesn't depend on any data source, in line with D1.4.
+- **Cost:** 16,978 extra triples (one per entity).

@@ -1,0 +1,5 @@
+occupationUri,occupationLabel,relationType,skillType,skillUri,skillLabel
+http://data.europa.eu/esco/occupation/o1,software developer,essential,skill/competence,http://data.europa.eu/esco/skill/s1,write code
+http://data.europa.eu/esco/occupation/o1,software developer,optional,knowledge,http://data.europa.eu/esco/skill/s2,Python
+http://data.europa.eu/esco/occupation/o2,software tester,essential,skill/competence,http://data.europa.eu/esco/skill/s3,test software
+http://data.europa.eu/esco/occupation/o2,software tester,optional,skill/competence,http://data.europa.eu/esco/skill/s1,write code

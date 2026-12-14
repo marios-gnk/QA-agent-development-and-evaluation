@@ -1,0 +1,5 @@
+conceptType,conceptUri,skillType,preferredLabel,altLabels,hiddenLabels,description,definition
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/s1,skill/competence,write code,"program software
+ develop code ",hidden one,Write instructions a computer can execute.,
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/s2,knowledge,Python,,,A programming language.,A programming language.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/s3,skill/competence,test software,,,Check that software works.,Verify software behaviour against requirements.
