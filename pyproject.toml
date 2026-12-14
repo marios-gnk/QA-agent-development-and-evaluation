@@ -1,7 +1,7 @@
 [project]
 name = "qa-agent-development-and-evaluation"
 version = "0.1.0"
-description = "Add your description here"
+description = "A question-answering agent over a knowledge graph of occupations and skills (Text2SPARQL, Graph2Vector), with a reference-free evaluation"
 readme = "README.md"
 authors = [
     { name = "marios-gnk", email = "mariosgnk@outlook.com" }
@@ -17,7 +17,6 @@ dependencies = [
 ]
 
 [project.scripts]
-qa-agent-development-and-evaluation = "qa_agent_development_and_evaluation:main"
 populate-kg = "qa_agent_development_and_evaluation.population:main"
 text2sparql = "qa_agent_development_and_evaluation.text2sparql:main"
 graph2vector = "qa_agent_development_and_evaluation.graph2vector:main"

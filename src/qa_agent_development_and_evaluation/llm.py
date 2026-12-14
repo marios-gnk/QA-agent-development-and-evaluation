@@ -37,8 +37,8 @@ def _openai_client():
     load_dotenv(config.ENV_FILE)
     if not os.environ.get("OPENAI_API_KEY"):
         raise RuntimeError(
-            "OPENAI_API_KEY is not set. Put OPENAI_API_KEY=... in a .env file at the "
-            "project root (see README)."
+            "OPENAI_API_KEY is not set. Run `cp .env.example .env` at the project root "
+            "and put your key in .env (see README)."
         )
     return OpenAI()
 
@@ -46,9 +46,15 @@ def _openai_client():
 class OpenAIChat:
     """Chat completions with temperature 0, so repeated runs give (nearly) the same output."""
 
-    def __init__(self, model: str | None = None, temperature: float = 0.0) -> None:
-        self._client = _openai_client()
-        self.model = model or os.environ.get("OPENAI_MODEL", config.DEFAULT_OPENAI_MODEL)
+    def __init__(
+        self,
+        model: str | None = None,
+        temperature: float = 0.0,
+        model_env: str = "OPENAI_MODEL",
+        default_model: str = config.DEFAULT_OPENAI_MODEL,
+    ) -> None:
+        self._client = _openai_client()  # loads .env first, so a model set there is seen below
+        self.model = model or os.environ.get(model_env, default_model)
         self.temperature = temperature
 
     def complete(self, messages: list[Message]) -> str:

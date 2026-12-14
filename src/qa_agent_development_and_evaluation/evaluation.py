@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -208,7 +207,7 @@ class Judge:
     undefined, D8.7) and the judge's intermediate outputs, so every score can be inspected."""
 
     def __init__(self, llm: ChatModel | None = None, embedder: Embedder | None = None, n_questions: int = 3) -> None:
-        self.llm = llm or OpenAIChat(model=os.environ.get("OPENAI_JUDGE_MODEL", config.DEFAULT_JUDGE_MODEL))
+        self.llm = llm or OpenAIChat(model_env="OPENAI_JUDGE_MODEL", default_model=config.DEFAULT_JUDGE_MODEL)
         self.embedder = embedder or OpenAIEmbedder()
         self.n_questions = n_questions
 

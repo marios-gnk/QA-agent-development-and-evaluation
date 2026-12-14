@@ -3,13 +3,31 @@ Development and evaluation of an agent that retrieves information from a knowled
 
 Assignment 4 of *Knowledge Graphs with Large Language Models* (MSc in AI and Data Science, AUEB). Design decisions and their rationale are logged in [`docs/decisions.md`](docs/decisions.md).
 
-## Setup
+## Quick start
 
-Requirements: [uv](https://docs.astral.sh/uv/). uv installs Python 3.13 itself if needed.
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 itself if needed) and an OpenAI API key.
 
 ```bash
-uv sync            # creates .venv with all dependencies, including dev tools
+git clone https://github.com/marios-gnk/QA-agent-development-and-evaluation.git
+cd QA-agent-development-and-evaluation
+uv sync                    # creates .venv with all dependencies, including dev tools
+cp .env.example .env       # then edit .env and set OPENAI_API_KEY=sk-...
 ```
+
+Then run the tasks in order:
+
+```bash
+uv run populate-kg         # Task 1: build the populated graph (no API key needed)
+uv run build-vector-index  # Task 2: embed every skill and occupation (once; about a minute)
+uv run qa-agent "Which essential skills does a data scientist need?"   # Task 2: ask the agent
+uv run evaluate            # Task 3: run and score the evaluation (several hundred API calls)
+```
+
+## Setup
+
+### OpenAI API key (Tasks 2 and 3)
+
+Tasks 2 and 3 call the OpenAI API; Task 1 needs no key. The key goes in `.env` at the project root. Make it from the template, as in the quick start (`cp .env.example .env`), and set `OPENAI_API_KEY`. `.env` is git-ignored: never commit it. The template also lists the optional model settings (the chat, embedding and judge models), commented out with their defaults.
 
 ### ESCO data (included)
 
@@ -45,14 +63,7 @@ Outputs (git-ignored; each run replaces them):
 
 ## Task 2: Text2SPARQL tool
 
-Needs an OpenAI API key and the populated graph from Task 1. Create a `.env` file at the project root (it is git-ignored):
-
-```bash
-OPENAI_API_KEY=sk-...
-# OPENAI_MODEL=gpt-4.1-mini   # optional; this is the default
-```
-
-Then ask a question:
+Needs the OpenAI key in `.env` (see [Setup](#openai-api-key-tasks-2-and-3)) and the populated graph from Task 1. Ask a question:
 
 ```bash
 uv run text2sparql "Which essential skills does a data scientist need?"
@@ -86,7 +97,7 @@ The tool does the following:
 - an LLM call turns the question into a short search text and an entity type (occupation, skill or both);
 - the search text is embedded with `text-embedding-3-small`;
 - the 5 most similar entities of that type are found by cosine similarity;
-- each one is returned with its links: an occupation's essential and optional skills, or the occupations that need a skill (at most 30 per list, with the total);
+- each one is returned with its links: all of an occupation's essential and optional skills, or the occupations that need a skill (at most 30 per list, with the total);
 - a second LLM call answers only from these entries.
 
 In Python: `Graph2Vector().answer(question)`, from `qa_agent_development_and_evaluation.graph2vector`.
@@ -109,6 +120,14 @@ The agent does the following:
 - if the router's reply can't be read, both tools run, but no choice is recorded (`route.tool` is empty), so the selection score counts it as a miss.
 
 In Python: `Agent().answer(question)`, from `qa_agent_development_and_evaluation.agent`. The result records the route, the tools used, any fallback, each tool's full result, the context and the answer.
+
+[`notebooks/02_tools_and_agent.ipynb`](notebooks/02_tools_and_agent.ipynb) runs both tools and the agent live on a few questions, and shows each step:
+- the schema description and query rules given to the LLM;
+- the generated queries and retries, including a confirmed empty result;
+- the Graph2Vector search plan, hits and context, and the effect of the entity-type filter;
+- one question for each of the agent's routes.
+
+It makes about 20 OpenAI calls, a few cents; the saved outputs are from one run.
 
 ## Task 3: Evaluation
 
@@ -140,7 +159,7 @@ Each stage skips what is already in its output file, so an interrupted run conti
 
 Metric details and their rationale: decisions D8 in [`docs/decisions.md`](docs/decisions.md).
 
-[`notebooks/03_evaluation.ipynb`](notebooks/03_evaluation.ipynb) presents the results from these files, and makes no OpenAI calls. It shows the score tables, a chart per metric, the 2×2 grid, tool-selection accuracy with its confusion matrix, and case studies with the judge's verdicts (including an answer that is faithful to a wrong query result). Open it with the project's `.venv` kernel; it uses matplotlib, which is a dev dependency installed by `uv sync`.
+[`notebooks/03_evaluation.ipynb`](notebooks/03_evaluation.ipynb) presents the results from these files, and makes no OpenAI calls. The files are git-ignored, so in a fresh clone the notebook runs only after `uv run evaluate`; its saved outputs show the results of one full run. It shows the score tables, a chart per metric, the 2×2 grid, tool-selection accuracy with its confusion matrix, and case studies with the judge's verdicts (including an answer that is faithful to a wrong query result). Open it with the project's `.venv` kernel; it uses matplotlib, which is a dev dependency installed by `uv sync`.
 
 ## Tests
 

@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from qa-agent-development-and-evaluation!")
+"""Question answering over an HR knowledge graph of occupations and skills (AUEB, Assignment 4)."""
