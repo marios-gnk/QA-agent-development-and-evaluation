@@ -21,6 +21,7 @@ qa-agent-development-and-evaluation = "qa_agent_development_and_evaluation:main"
 populate-kg = "qa_agent_development_and_evaluation.population:main"
 text2sparql = "qa_agent_development_and_evaluation.text2sparql:main"
 graph2vector = "qa_agent_development_and_evaluation.graph2vector:main"
+qa-agent = "qa_agent_development_and_evaluation.agent:main"
 build-vector-index = "qa_agent_development_and_evaluation.graph2vector:build_index_main"
 
 [build-system]

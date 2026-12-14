@@ -362,3 +362,66 @@ Code: `graph2vector.py` (index, retrieval, context, answer; `uv run build-vector
 - **Choice:** a second LLM call answers **only from the retrieved entries**, using the same rules as Text2SPARQL, plus: ignore entries that aren't relevant (similarity search always returns k entries); say when a list is partial.
 - **What the tool returns:** a `Graph2VectorResult` with the question, search text, entity type, any `plan_error`, the hits (IRI, type, name, similarity), the context exactly as the answering LLM saw it, the answer, and both model names.
 - **Rationale:** Task 3 scores both tools with the same metrics on the same fields (question, context, answer).
+
+---
+
+## D7. Task 2: the agent, 2026-12-14
+
+Code: `agent.py` (`uv run qa-agent "…"`). It reuses the two tools unchanged.
+
+### D7.1 Routing
+- **Options:**
+  1. An LLM router: one call returns JSON `{"tool": …, "reason": …}`, and the code runs the chosen tool(s).
+  2. A function-calling agent: the LLM gets both tools as OpenAI functions and calls whichever it wants, as often as it wants (ReAct style).
+  3. A rule-based classifier (keywords and patterns).
+- **Choice:** option 1. The router chooses `text2sparql`, `graph2vector` or `both`.
+- **Rationale:**
+  - **Measurable:** the choice is explicit and recorded (`AgentResult.route`), so tool-selection accuracy in Task 3 is a direct comparison with the intended tool. With option 2 the choice is only implied by the calls made, and a question can trigger several calls.
+  - **Explainable:** the whole decision is one prompt (`ROUTER_SYSTEM_PROMPT`) that can be quoted in the report.
+  - **Not rules:** keyword rules (option 3) are brittle, and the assignment asks for a choice made at runtime.
+- **Fallback:** if the reply isn't valid JSON with a known tool, the agent uses both tools and records the error (`route.error`).
+- **Model:** the same chat model as the tools (`gpt-4.1-mini`, temperature 0).
+
+### D7.2 Combining both tools
+- **Options:**
+  1. Merge the contexts: run both tools, put their contexts in one prompt under labelled sections, and make one final answer call.
+  2. Chain: Graph2Vector finds the entities a vague question refers to, then Text2SPARQL queries them by exact name.
+  3. Show the two answers one after the other.
+- **Choice:** option 1.
+- **Rationale:** it gives one question, one context and one answer, so Task 3 scores the agent exactly like the single tools. Option 2 is sequential and harder to explain. Option 3 can repeat or contradict itself and has no single answer to score.
+- **Answer prompt** (`COMBINED_ANSWER_SYSTEM_PROMPT`): answer only from the two sections; rely on the SPARQL results for exact facts, counts and complete lists; ignore irrelevant similarity entries; say when a list is partial.
+- **Context recorded for Task 3:** the two sections, each headed with the question its tool was given.
+- **Single tool:** when only one tool runs, the agent returns that tool's own answer and context with no extra LLM call, so its output is identical to the tool's.
+
+### D7.3 Fallback when the chosen tool finds nothing
+- **Options:** fall back to the other tool and record it; no fallback.
+- **Choice:** fallback. If the router chose Text2SPARQL alone and no query could be run, or the final query returned no rows, Graph2Vector also runs and the answer is written from both contexts (as in D7.2).
+- **What is recorded:**
+  - `route.tool`: the router's own choice. **This is what tool-selection accuracy scores**, so the fallback can't hide a routing error.
+  - `tools_used` and `fallback` (the reason): reported separately.
+- **Except a confirmed empty result (revision after code review):** Text2SPARQL already retries an empty result, and stops when the LLM returns the same query again, i.e. it confirms that the answer is empty. That is an answer, not a failure (e.g. two occupations that share no skill), so it does not trigger the fallback; adding five similarity hits there could let the combined answer present unrelated skills as shared ones. `Text2SparqlResult.confirmed_empty` records it. An empty result after the retries run out, with the LLM still changing its query, still triggers the fallback.
+- **Only for Text2SPARQL:** its failure is detectable (no rows). Similarity search always returns k entries, so there is no comparable signal for Graph2Vector.
+- **Rationale:** a question that names something not in the graph (e.g. a misspelt or invented occupation) still gets the closest matches, and the evaluation stays honest. `Agent(fallback=False)` turns it off.
+
+### D7.4 Router prompt
+- **Options:** describe each tool's strengths and add a few examples; descriptions only (zero-shot).
+- **Choice:** descriptions and five examples: two for Text2SPARQL (a count for a named occupation; what two named occupations share), two for Graph2Vector (occupations described by an interest; skills described by meaning), and one for both.
+- **Rationale:** the descriptions give the rule (named entities and exact facts → Text2SPARQL; descriptions by meaning → Graph2Vector; mixed → both). The examples make borderline cases consistent.
+- **Leakage constraint:** the examples' questions and entities (chemical engineer, carpenter and pharmacist, teaching young children, speaking confidently in public, sommelier and tasting drinks) **must not appear in the Task 3 questions**.
+
+### D7.5 Splitting a question for both tools (revision after the first live run)
+- **Evidence:** "What are the essential skills of a librarian, and which other jobs involve organising information?" was correctly routed to both tools. Text2SPARQL, however, got the whole question and wrote one query for both halves. It combined every essential skill of a librarian with every occupation that needs an "organis…" skill: 12,570 rows. The 200 shown were all for one skill, so the answer listed 1 of the librarian's 15 essential skills.
+- **Options:**
+  1. When the router chooses both, the same router call also writes a sub-question for each tool.
+  2. Pass the full question and add a rule to the Text2SPARQL prompt to answer only the parts about named entities.
+  3. Keep the behaviour and report it as a known weakness.
+- **Choice:** option 1. The router's JSON adds `sparql_question` and `vector_question`, and each tool gets only its part. The final answer call still gets the original question. If a sub-question is missing, that tool gets the full question.
+- **Rationale:** it needs no extra LLM call and leaves both tools unchanged. Option 2 would change Text2SPARQL's behaviour in the standalone evaluation too. After the change the same question gave all 15 essential skills (Text2SPARQL: "What are the essential skills of a librarian?") and five information-management occupations (Graph2Vector: "organising and managing information").
+
+### D7.6 Unusable router reply (revision after code review)
+- **Problem:** when the router's reply could not be parsed (no JSON, unknown tool), the agent ran both tools and recorded `route.tool = "both"`. Since `route.tool` is what tool-selection accuracy scores, a question whose intended tool is "both" would count as correctly routed although the router made no choice.
+- **Options:**
+  1. Record `route.tool = None` (no choice) and still run both tools for the answer.
+  2. Keep `"both"` and have the scorer check `route.error`.
+- **Choice:** option 1. The parse error stays in `route.error`, and `tools_used` shows that both tools ran.
+- **Rationale:** the recorded choice is then exactly what the router chose, so the score needs no special case and a routing failure can't be counted as a hit. Running both tools still gives the user the best available answer.

@@ -130,6 +130,7 @@ def test_retries_after_empty_result_and_stops_when_query_is_confirmed(store):
     assert len(result.attempts) == 1  # the repeated query is not run again
     assert llm.calls[1][-1]["content"] == EMPTY_FEEDBACK
     assert result.succeeded and result.query == NO_MATCH
+    assert result.confirmed_empty
     assert result.context == "The query returned no rows."
 
 
@@ -146,6 +147,7 @@ def test_keeps_last_successful_empty_result_if_a_later_attempt_fails(store):
     llm = FakeLLM(sparql(NO_MATCH), sparql("SELECT ?x WHERE { ?x ?y }"), "No information.")
     result = tool(store, llm, max_retries=1).answer("q")
     assert result.query == NO_MATCH
+    assert not result.confirmed_empty  # the LLM changed its query, so nothing was confirmed
     assert result.context == "The query returned no rows."
 
 
@@ -153,6 +155,7 @@ def test_result_serialises_to_json_ready_dict(store):
     result = tool(store, FakeLLM(sparql(ESSENTIAL_OF_PROGRAMMER), "answer")).answer("q")
     data = result.to_dict()
     assert data["succeeded"] is True and data["model"] == "fake"
+    assert data["confirmed_empty"] is False
     assert data["attempts"][0]["row_count"] == 1
 
 

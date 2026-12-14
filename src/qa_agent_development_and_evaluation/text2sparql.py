@@ -196,6 +196,9 @@ class Text2SparqlResult:
     context: str  # the results exactly as given to the answer LLM; the context for Task 3
     attempts: list[Attempt] = field(default_factory=list)
     model: str = ""
+    # True if the final query returned no rows and the LLM, told so, gave the same query again:
+    # the empty result is then the confirmed answer, not a failure.
+    confirmed_empty: bool = False
 
     @property
     def succeeded(self) -> bool:
@@ -221,18 +224,23 @@ class Text2Sparql:
         self.max_retries = max_retries
         self.max_context_rows = max_context_rows
 
-    def generate_and_run(self, question: str) -> tuple[list[Attempt], QueryResult | None]:
-        """Generate a query, run it, and revise it on errors or empty results."""
+    def generate_and_run(self, question: str) -> tuple[list[Attempt], QueryResult | None, bool]:
+        """Generate a query, run it, and revise it on errors or empty results.
+
+        Returns the attempts, the last result that ran, and whether the LLM confirmed an empty
+        result by repeating its query."""
         messages: list[Message] = [
             {"role": "system", "content": self.system_prompt},
             {"role": "user", "content": f"Question: {question}"},
         ]
         attempts: list[Attempt] = []
         last_ok: QueryResult | None = None
+        confirmed_empty = False
         for _ in range(self.max_retries + 1):
             reply = self.llm.complete(messages)
             query = extract_query(reply)
             if attempts and attempts[-1].error is None and query == attempts[-1].query:
+                confirmed_empty = True
                 break  # the LLM confirmed its query: the empty result stands
             attempt = Attempt(query=query)
             attempts.append(attempt)
@@ -248,10 +256,10 @@ class Text2Sparql:
                     break
                 feedback = EMPTY_FEEDBACK
             messages += [{"role": "assistant", "content": reply}, {"role": "user", "content": feedback}]
-        return attempts, last_ok
+        return attempts, last_ok, confirmed_empty
 
     def answer(self, question: str) -> Text2SparqlResult:
-        attempts, result = self.generate_and_run(question)
+        attempts, result, confirmed_empty = self.generate_and_run(question)
         if result is None:
             query = None
             context = "No query could be run: every generated query failed."
@@ -272,6 +280,7 @@ class Text2Sparql:
             context=context,
             attempts=attempts,
             model=getattr(self.llm, "model", ""),
+            confirmed_empty=confirmed_empty,
         )
 
 

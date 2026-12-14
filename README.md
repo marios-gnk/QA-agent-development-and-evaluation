@@ -91,13 +91,32 @@ The tool does the following:
 
 In Python: `Graph2Vector().answer(question)`, from `qa_agent_development_and_evaluation.graph2vector`.
 
+## Task 2: The agent
+
+Needs the same `.env` as the tools. The agent picks Text2SPARQL, Graph2Vector or both for each question:
+
+```bash
+uv run qa-agent "How many optional skills does a pharmacist have?"          # routed to Text2SPARQL
+uv run qa-agent "Which occupations involve repairing old furniture?"       # routed to Graph2Vector
+uv run qa-agent "What are the essential skills of a librarian, and which other jobs involve organising information?"   # both
+uv run qa-agent "..." --json   # full result, including each tool's result
+```
+
+The agent does the following:
+- an LLM call (the router) chooses `text2sparql` (named entities, exact facts, counts, comparisons), `graph2vector` (entities described by meaning) or `both`, and gives a reason. For `both` it also splits the question into one sub-question per tool;
+- it runs the chosen tool(s). With one tool, that tool's answer is returned as it is. With both, one final LLM call answers the original question from the two tools' results;
+- if Text2SPARQL was chosen alone but no query ran or it returned no rows, Graph2Vector also runs (a fallback). An empty result that Text2SPARQL confirmed (its LLM repeated the query) counts as an answer and does not trigger the fallback. The router's own choice is still recorded separately, for the Task 3 tool-selection score;
+- if the router's reply can't be read, both tools run, but no choice is recorded (`route.tool` is empty), so the selection score counts it as a miss.
+
+In Python: `Agent().answer(question)`, from `qa_agent_development_and_evaluation.agent`. The result records the route, the tools used, any fallback, each tool's full result, the context and the answer.
+
 ## Tests
 
 ```bash
 uv run pytest
 ```
 
-The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL and Graph2Vector tests use a scripted fake LLM and a fake embedder, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
+The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL, Graph2Vector and agent tests use a scripted fake LLM, a fake embedder and (for the agent) fake tools, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
 
 ## Project layout
 
@@ -111,6 +130,7 @@ src/qa_agent_development_and_evaluation/
   llm.py          OpenAI chat and embeddings wrappers
   text2sparql.py  Task 2 Text2SPARQL tool (text2sparql)
   graph2vector.py Task 2 Graph2Vector tool (build-vector-index, graph2vector)
+  agent.py        Task 2 agent that picks the tool(s) (qa-agent)
 notebooks/    one notebook per task
 tests/        pytest suite and fixtures
 docs/         decisions log
