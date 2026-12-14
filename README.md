@@ -43,13 +43,37 @@ Outputs (git-ignored; each run replaces them):
 
 [`notebooks/01_population.ipynb`](notebooks/01_population.ipynb) runs the same pipeline. It then shows the statistics, an example occupation, the distribution of skills per occupation, and a sample SPARQL query. Open it with the project's `.venv` kernel (for example in VS Code or Jupyter).
 
+## Task 2: Text2SPARQL tool
+
+Needs an OpenAI API key and the populated graph from Task 1. Create a `.env` file at the project root (it is git-ignored):
+
+```bash
+OPENAI_API_KEY=sk-...
+# OPENAI_MODEL=gpt-4.1-mini   # optional; this is the default
+```
+
+Then ask a question:
+
+```bash
+uv run text2sparql "Which essential skills does a data scientist need?"
+uv run text2sparql "Which essential skills does a data scientist need?" --json   # full result
+```
+
+The tool does the following:
+- loads `outputs/skills-and-occupations-esco.ttl` into an in-memory [Oxigraph](https://github.com/oxigraph/oxigraph) store;
+- asks the LLM for a SPARQL query, given a description of the populated part of the schema (generated from the schema file; print it with `uv run python -m qa_agent_development_and_evaluation.schema_description`), naming rules and six example queries;
+- runs the query and, on an error or an empty result, returns the problem to the LLM for up to two revisions;
+- asks the LLM for an answer based only on the results.
+
+It prints every attempted query and the answer. With `--json` it also prints the results given to the LLM (the context Task 3 evaluates) and the model used. In Python: `Text2Sparql().answer(question)`, from `qa_agent_development_and_evaluation.text2sparql`.
+
 ## Tests
 
 ```bash
 uv run pytest
 ```
 
-The tests run the pipeline on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download.
+The tests run on small ESCO-shaped fixtures in `tests/fixtures/esco/`, so they need no download. The Text2SPARQL tests use a scripted fake LLM, so they need no API key. One test checks that each few-shot example query returns results on the populated graph; it is skipped until `uv run populate-kg` has run.
 
 ## Project layout
 
@@ -58,6 +82,10 @@ ontologies/   the schema (no instances)
 src/qa_agent_development_and_evaluation/
   config.py       shared paths and namespaces
   population.py   Task 1 pipeline (populate-kg)
+  graph_store.py  loads the populated graph into Oxigraph, runs SELECT/ASK queries
+  schema_description.py  schema description for the LLM
+  llm.py          OpenAI chat wrapper
+  text2sparql.py  Task 2 Text2SPARQL tool (text2sparql)
 notebooks/    one notebook per task
 tests/        pytest suite and fixtures
 docs/         decisions log

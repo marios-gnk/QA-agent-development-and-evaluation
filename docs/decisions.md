@@ -169,3 +169,114 @@ The exact ESCO property IRIs will be confirmed against the downloaded data when 
   - **Allowed:** ESCO may be reused with attribution under Commission Decision 2011/833/EU; the README gives the attribution.
 - **Cost:** about 39 MB added to the repository history permanently.
 
+
+---
+
+## D5. Task 2: Text2SPARQL tool, 2026-12-14
+
+Code: `graph_store.py` (loading and querying), `schema_description.py` (the schema text for the LLM), `llm.py` (OpenAI wrapper), `text2sparql.py` (the tool; `uv run text2sparql "…"`).
+
+### D5.1 SPARQL engine
+- **Options:**
+  1. rdflib, already used by Task 1.
+  2. Oxigraph (`pyoxigraph`), an in-memory store with no server.
+  3. An external triplestore (GraphDB, Fuseki) over HTTP.
+- **Measured on the populated graph** (437k triples):
+
+  | | Load | Exact preferred-label lookup | Case-insensitive match on any label | Top-5 aggregation |
+  |---|---|---|---|---|
+  | rdflib | 10.9 s | 0.13 s | 45 s | 2.1 s |
+  | Oxigraph | 1.5 s | <0.01 s | 0.04 s | 0.13 s |
+- **Choice:** Oxigraph. Task 1 still builds and validates with rdflib; Oxigraph only loads the Turtle file it writes.
+- **Rationale:** the name-matching rule (D5.5) needs a case-insensitive filter over all labels. With rdflib each such query takes about 45 s, which makes retries and a 15+ question evaluation impractical. Oxigraph is one pip dependency and needs no server, so the project stays runnable out of the box (unlike option 3).
+- **Safety:** Oxigraph's `query` cannot modify the store. The tool also accepts only SELECT and ASK results and rejects CONSTRUCT/DESCRIBE.
+
+### D5.2 Schema description
+- **Options:**
+  1. A compact description generated from the schema file, limited to the populated part.
+  2. The same format, covering the whole schema.
+  3. The schema's Turtle, pasted unchanged.
+- **Choice:** option 1. `describe_schema()` reads the schema and writes, for each included term, its prefixed name, `rdfs:label`, domain → range, parent property and `rdfs:comment`. Included: `Occupation`, `Skill`, `requiresSkill`, `requiresEssentialSkill`, `requiresOptionalSkill`, `preferredLabel`, plus fixed one-line descriptions of the standard `rdfs:label` and `rdfs:comment`.
+- **Rationale:**
+  - **No dead ends:** `Person`, `JobPosition`, `DegreeAward` and their properties have no instances, so describing them would only lead to queries that return nothing.
+  - **Generated, not hand-written:** the description can't drift from the ontology, and it reuses the D1.4 comments that were written to be contrastive (essential vs optional, occupation vs job position).
+  - **Compact:** raw Turtle would add OWL axiom blank nodes (disjointness, datatype restriction) that don't help with writing queries.
+
+### D5.3 Few-shot examples
+- **Options:** zero-shot; static few-shot; dynamic few-shot (retrieve similar examples per question).
+- **Choice:** six static examples in `text2sparql.FEW_SHOT_EXAMPLES`. Their patterns: one occupation's essential skills; the occupations needing a skill, with essential vs optional; counts per relation type; skills shared by two occupations; top-N aggregation; an occupation's description.
+- **Rationale:** the examples teach the conventions the schema can't express on its own: name matching (D5.5), naming results with `kg:preferredLabel`, returning the matched entity's name. Dynamic selection adds an embedding step and blurs into Graph2Vector.
+- **Constraints:** every example is checked against the populated graph by the tests. Their entities (web developer, Python, accountant, plumber, heating technician) **must not appear in the Task 3 evaluation questions**, to avoid leaking answers.
+
+### D5.4 LLM access and model
+- **Library options:** the OpenAI Python SDK directly; LangChain's SPARQL QA chain; LlamaIndex.
+- **Choice:** the OpenAI SDK directly, behind a minimal `ChatModel` interface (`llm.py`).
+- **Rationale:** every prompt is in our code and can be quoted in the report. LangChain's chain hides its prompts and targets rdflib. The interface lets the tests use a scripted fake LLM, so they need no key or network.
+- **Model options:** gpt-4.1-mini; gpt-5-mini (a reasoning model); gpt-4o-mini.
+- **Choice:** `gpt-4.1-mini` at temperature 0, overridable with `OPENAI_MODEL`. It's cheap and good at code, and temperature 0 makes generation as repeatable as the API allows. gpt-5-mini doesn't accept a temperature setting.
+- The key is read from `OPENAI_API_KEY`, loaded from a git-ignored `.env` file (`python-dotenv`).
+
+### D5.5 Matching names in questions
+- **Options:**
+  1. A prompt rule: match any `rdfs:label` case-insensitively and exactly.
+  2. A separate entity-linking step that resolves names to IRIs before generation.
+  3. An exact match on `kg:preferredLabel`.
+- **Choice:** option 1: `?x rdfs:label ?label . FILTER(LCASE(STR(?label)) = "name")`. The rule is in the prompt and in every example.
+- **Rationale:** it covers preferred and alternative labels and any capitalisation, which option 3 doesn't, without the extra stage of option 2. Oxigraph makes it fast (D5.1).
+- **Known limits:**
+  - Typos, plurals and paraphrases don't match. The empty-result retry (D5.6) tells the LLM to try a variant, and Graph2Vector covers fuzzy questions.
+  - **One name can match several entities.** "electrician" is a label of 4 occupations, and "plumber" is a label of both "plumber" and "pipe welder". The rule therefore requires returning the matched entity's preferred name, and the answer step is told to keep the entities apart rather than merge them.
+- **Update (D5.8):** an entity whose preferred name equals the question's name is now preferred over entities that only share an alternative label.
+
+### D5.6 Failed queries
+- **Options:** retry on errors and empty results; retry on errors only; no retry.
+- **Choice:** at most 2 retries. On a parse or execution error, or zero rows, the previous reply and the feedback (the error text, or a no-rows message) go back to the LLM in the same conversation. All attempts are recorded.
+- **Rationale:** syntax slips and name variants are the most common failures, and both are fixable with feedback. An empty result can still be correct, so the no-rows message lets the LLM confirm its query; if it repeats the query unchanged, the loop stops and the empty result stands.
+- **Rule when attempts disagree:** the answer uses the last query that ran.
+
+### D5.7 Tool output
+- **Options:** an LLM-written answer from the results; raw results only.
+- **Choice:** a second LLM call writes the answer **only from the results**. The tool returns a `Text2SparqlResult` with:
+  - the question;
+  - the final query and every attempt;
+  - the context: the results exactly as shown to the answering LLM (a tab-separated table of at most 50 rows, with the total if rows were cut);
+  - the answer;
+  - the model.
+- **Rationale:** Task 3's reference-free metrics need a question, an answer and the context it was based on. Recording the context exactly as the LLM saw it makes faithfulness measurable. The 50-row cap keeps the prompt small; the answer must say when a list is partial.
+- **Update (D5.8):** the cap is now 200 rows, and the context always starts with the row count.
+
+### D5.8 Revision after the first live run: ambiguous names and truncated results
+- **Evidence:** "Which essential skills does a data scientist need?" produced a wrong answer, although the query was correct under D5.5:
+  - "data scientist" is the preferred name of *data scientist* (63 essential skills) and an alternative name of *bioinformatics scientist* (56), so the query returned 119 rows.
+  - The rows were sorted by occupation name, so the 50 shown to the answering LLM were all *bioinformatics scientist*.
+  - The answer said the graph had nothing for "data scientist" and gave the wrong total (119 instead of 56).
+  
+  The answer was faithful to the context it saw, so Task 3's faithfulness metric would not have caught the error.
+- **Options:**
+  1. Prefer an exact preferred-name match.
+  2. Raise the row cap and make the cut explicit.
+  3. A separate entity-linking step (rejected in D5.5).
+  4. Keep the behaviour and discuss it as a known failure.
+- **Choice:** 1 and 2.
+
+**Preferred-name rule (option 1).** Among the entities that have the question's name as any label, keep those whose `kg:preferredLabel` is that name if there are any; otherwise keep all of them. "data scientist" now gives only *data scientist*, and "electrician" only *electrician* (not 4 occupations). "programmer", which is only an alternative name, still finds *software developer*.
+
+**How the rule is written in SPARQL.** The first form tried used a `NOT EXISTS` filter. Oxigraph re-evaluated it for every result row, so every example that matched by name took more than 60 s. The rule is therefore written as:
+- a subquery that scores each candidate once (1 = preferred name, 0 = other label) and returns the best score;
+- an outer filter that keeps the candidates with that score.
+
+| Form | Time per question (4 test names) |
+|---|---|
+| `NOT EXISTS` filter | over 60 s |
+| `NOT EXISTS` inside a subquery | 3–13 s |
+| Score subquery (chosen) | 0.08 s |
+
+The pattern is generated by one helper, `match_by_name()`, so all the examples use exactly the same form. Rule 3 of the prompt describes it, and a test checks on the real graph that "accountant" and "plumber" match only the occupation with that preferred name.
+
+**Context (option 2).**
+- The cap is raised from 50 to 200 rows.
+- The context now **always** starts with the row count: "63 rows; all are shown." or "119 rows; only the first 50 are shown."
+- The answer prompt tells the LLM to use that line for counts, and to call a list partial only when the line says so.
+- **Why the count line is always there:** after the first fix, an answer listed all 63 skills but ended with "a partial list showing 70 essential skills". The LLM had invented a cut and miscounted. With the count line, the rerun answered "63 essential skills", which is correct.
+
+**Remaining cost.** Generated queries are longer, so the LLM has more chances to get the pattern wrong. The error and empty-result retries (D5.6) and the Task 3 evaluation will show how often that happens.

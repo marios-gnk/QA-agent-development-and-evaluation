@@ -235,3 +235,6 @@ data/esco/*
 !data/esco/occupations_en.csv
 !data/esco/occupationSkillRelations_en.csv
 outputs/
+
+# Editor settings (personal)
+.vscode/

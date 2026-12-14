@@ -23,3 +23,9 @@ KG = Namespace("http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-o
 # Prefixes used only to make the Turtle output compact; they add no triples.
 ESCO_SKILL = Namespace("http://data.europa.eu/esco/skill/")
 ESCO_OCCUPATION = Namespace("http://data.europa.eu/esco/occupation/")
+
+# --------------------------------------------------------------------------- LLM (Task 2)
+# The OpenAI API key is read from the environment, or from a git-ignored .env file at the
+# project root (OPENAI_API_KEY=...). The model can be overridden the same way (decision D5).
+ENV_FILE = PROJECT_ROOT / ".env"
+DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
