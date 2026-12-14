@@ -1,17 +1,20 @@
 ﻿<?xml version="1.0"?>
-<rdf:RDF xmlns="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17/"
-     xml:base="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17/"
-     xmlns:kg="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#"
+<rdf:RDF xmlns="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#"
+     xml:base="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations"
+     xmlns:kg="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#"
      xmlns:owl="http://www.w3.org/2002/07/owl#"
      xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
      xmlns:xml="http://www.w3.org/XML/1998/namespace"
      xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">
-    <owl:Ontology rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17"/>
-    
+    <owl:Ontology rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations">
+        <rdfs:label xml:lang="en">Skills and occupations</rdfs:label>
+        <rdfs:comment xml:lang="en">Schema of an HR knowledge graph: occupations and the skills they require, and people with their job positions and academic degrees.</rdfs:comment>
+    </owl:Ontology>
 
 
-    <!-- 
+
+    <!--
     ///////////////////////////////////////////////////////////////////////////////////////
     //
     // Object Properties
@@ -19,47 +22,81 @@
     ///////////////////////////////////////////////////////////////////////////////////////
      -->
 
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#awardedTo -->
 
-    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#awardedTo">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#DegreeAward"/>
-        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Person"/>
-        <rdfs:comment>Links a degree award to the person who earned it.</rdfs:comment>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#awardedTo -->
+
+    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#awardedTo">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#DegreeAward"/>
+        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Person"/>
+        <rdfs:label xml:lang="en">awarded to</rdfs:label>
+        <rdfs:comment xml:lang="en">Links a degree award to the person who earned it.</rdfs:comment>
     </owl:ObjectProperty>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#heldBy -->
 
-    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#heldBy">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#JobPosition"/>
-        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Person"/>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#heldBy -->
+
+    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#heldBy">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition"/>
+        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Person"/>
+        <rdfs:label xml:lang="en">held by</rdfs:label>
+        <rdfs:comment xml:lang="en">Links a job position to the person who fills it.</rdfs:comment>
     </owl:ObjectProperty>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#involvesOccupation -->
 
-    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#involvesOccupation">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#JobPosition"/>
-        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Occupation"/>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#involvesOccupation -->
+
+    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#involvesOccupation">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition"/>
+        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation"/>
+        <rdfs:label xml:lang="en">involves occupation</rdfs:label>
+        <rdfs:comment xml:lang="en">Links a job position to the occupation whose type of work it consists of.</rdfs:comment>
     </owl:ObjectProperty>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#requiresEssentialSkill -->
 
-    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#requiresEssentialSkill">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Occupation"/>
-        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Skill"/>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresEssentialSkill -->
+
+    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresEssentialSkill">
+        <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresSkill"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation"/>
+        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Skill"/>
+        <rdfs:label xml:lang="en">requires essential skill</rdfs:label>
+        <rdfs:comment xml:lang="en">Links an occupation to a skill without which the occupation&apos;s core tasks cannot be carried out.</rdfs:comment>
     </owl:ObjectProperty>
-    
 
 
-    <!-- 
+
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresOptionalSkill -->
+
+    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresOptionalSkill">
+        <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresSkill"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation"/>
+        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Skill"/>
+        <rdfs:label xml:lang="en">requires optional skill</rdfs:label>
+        <rdfs:comment xml:lang="en">Links an occupation to a skill that helps in some jobs of that occupation but is not needed to practise it.</rdfs:comment>
+    </owl:ObjectProperty>
+
+
+
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresSkill -->
+
+    <owl:ObjectProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#requiresSkill">
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation"/>
+        <rdfs:range rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Skill"/>
+        <rdfs:label xml:lang="en">requires skill</rdfs:label>
+        <rdfs:comment xml:lang="en">Links an occupation to a skill used in its work, whether essential or optional.</rdfs:comment>
+    </owl:ObjectProperty>
+
+
+
+    <!--
     ///////////////////////////////////////////////////////////////////////////////////////
     //
     // Data properties
@@ -67,50 +104,67 @@
     ///////////////////////////////////////////////////////////////////////////////////////
      -->
 
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#annualSalary -->
 
-    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#annualSalary">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#JobPosition"/>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#annualSalary -->
+
+    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#annualSalary">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition"/>
         <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
-        <rdfs:comment>Gross annual pay in euros.</rdfs:comment>
+        <rdfs:label xml:lang="en">annual salary</rdfs:label>
+        <rdfs:comment xml:lang="en">Gross annual pay in euros.</rdfs:comment>
     </owl:DatatypeProperty>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#countryCode -->
 
-    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#countryCode">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#JobPosition"/>
-        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-        <rdfs:comment>Two-letter country code of the job position, such as GR for Greece.</rdfs:comment>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#countryCode -->
+
+    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#countryCode">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition"/>
+        <rdfs:range>
+            <rdfs:Datatype>
+                <owl:onDatatype rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+                <owl:withRestrictions rdf:parseType="Collection">
+                    <rdf:Description>
+                        <xsd:pattern>[A-Z]{2}</xsd:pattern>
+                    </rdf:Description>
+                </owl:withRestrictions>
+            </rdfs:Datatype>
+        </rdfs:range>
+        <rdfs:label xml:lang="en">country code</rdfs:label>
+        <rdfs:comment xml:lang="en">Two-letter country code of the job position, such as GR for Greece.</rdfs:comment>
     </owl:DatatypeProperty>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#gpa -->
 
-    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#gpa">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#DegreeAward"/>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#gpa -->
+
+    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#gpa">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#DegreeAward"/>
         <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
-        <rdfs:comment>Grade point average for the awarded degree.</rdfs:comment>
+        <rdfs:label xml:lang="en">GPA</rdfs:label>
+        <rdfs:comment xml:lang="en">Grade point average for the awarded degree.</rdfs:comment>
     </owl:DatatypeProperty>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#yearsOfExperience -->
 
-    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#yearsOfExperience">
-        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Person"/>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#yearsOfExperience -->
+
+    <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#yearsOfExperience">
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#FunctionalProperty"/>
+        <rdfs:domain rdf:resource="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Person"/>
         <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#int"/>
-        <rdfs:comment>Current total years of work experience.</rdfs:comment>
+        <rdfs:label xml:lang="en">years of experience</rdfs:label>
+        <rdfs:comment xml:lang="en">Current total years of work experience.</rdfs:comment>
     </owl:DatatypeProperty>
-    
 
 
-    <!-- 
+
+    <!--
     ///////////////////////////////////////////////////////////////////////////////////////
     //
     // Classes
@@ -118,46 +172,75 @@
     ///////////////////////////////////////////////////////////////////////////////////////
      -->
 
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#DegreeAward -->
 
-    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#DegreeAward">
-        <rdfs:comment>A degree earned by a specific person.</rdfs:comment>
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#DegreeAward -->
+
+    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#DegreeAward">
+        <rdfs:label xml:lang="en">degree award</rdfs:label>
+        <rdfs:comment xml:lang="en">The conferral of an academic degree on one person, together with the grade obtained.</rdfs:comment>
     </owl:Class>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#JobPosition -->
 
-    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#JobPosition"/>
-    
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition -->
 
-
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Occupation -->
-
-    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Occupation"/>
-    
-
-
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Person -->
-
-    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Person">
-        <rdfs:comment>A person involved in the job-market or the academia</rdfs:comment>
+    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition">
+        <rdfs:label xml:lang="en">job position</rdfs:label>
+        <rdfs:comment xml:lang="en">A concrete employment that one person holds in one country for a given salary, and that is an instance of an occupation.</rdfs:comment>
     </owl:Class>
-    
 
 
-    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Skill -->
 
-    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/untitled-ontology-17#Skill"/>
-    
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation -->
+
+    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation">
+        <rdfs:label xml:lang="en">occupation</rdfs:label>
+        <rdfs:comment xml:lang="en">A type of work, characterised by a typical set of tasks and duties, independent of any particular employer, person or country (e.g. &apos;software developer&apos;).</rdfs:comment>
+    </owl:Class>
 
 
+
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Person -->
+
+    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Person">
+        <rdfs:label xml:lang="en">person</rdfs:label>
+        <rdfs:comment xml:lang="en">A human being who holds job positions or has been awarded academic degrees.</rdfs:comment>
+    </owl:Class>
+
+
+
+    <!-- http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Skill -->
+
+    <owl:Class rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Skill">
+        <rdfs:label xml:lang="en">skill</rdfs:label>
+        <rdfs:comment xml:lang="en">An ability, body of knowledge or competence that a person can acquire and apply to carry out work tasks.</rdfs:comment>
+    </owl:Class>
+
+
+
+    <!--
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // General axioms
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    <rdf:Description>
+        <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#AllDisjointClasses"/>
+        <owl:members rdf:parseType="Collection">
+            <rdf:Description rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#DegreeAward"/>
+            <rdf:Description rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#JobPosition"/>
+            <rdf:Description rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Occupation"/>
+            <rdf:Description rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Person"/>
+            <rdf:Description rdf:about="http://www.semanticweb.org/mario/ontologies/2026/10/skills-and-occupations#Skill"/>
+        </owl:members>
+    </rdf:Description>
 </rdf:RDF>
 
 
 
-<!-- Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi -->
+<!-- Originally generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi; since revised by hand (see docs/decisions.md) -->
 
