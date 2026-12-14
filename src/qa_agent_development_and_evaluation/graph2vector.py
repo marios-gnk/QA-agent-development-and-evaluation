@@ -148,7 +148,10 @@ def load_or_build_index(
 
 
 def _linked_names(store: Store, query: str) -> list[str]:
-    return sorted({row["name"] for row in graph_store.run_query(store, _PREFIXES + query).rows}, key=str.lower)
+    # The query is DISTINCT over (entity, name), so each linked entity appears once. Names are
+    # deliberately not deduplicated: distinct entities can share a preferred label, and merging
+    # them would undercount the list.
+    return sorted((row["name"] for row in graph_store.run_query(store, _PREFIXES + query).rows), key=str.lower)
 
 
 def _list_line(title: str, names: list[str], cap: int | None) -> str:
@@ -165,11 +168,11 @@ def verbalize(store: Store, doc: Document, max_linked: int) -> str:
     iri = f"<{doc.iri}>"
     if doc.entity_type == "occupation":
         for relation, title in (("requiresEssentialSkill", "Essential skills"), ("requiresOptionalSkill", "Optional skills")):
-            names = _linked_names(store, f"SELECT ?name WHERE {{ {iri} kg:{relation} ?s . ?s kg:preferredLabel ?name }}")
+            names = _linked_names(store, f"SELECT DISTINCT ?s ?name WHERE {{ {iri} kg:{relation} ?s . ?s kg:preferredLabel ?name }}")
             lines.append(_list_line(title, names, cap=None))  # occupations: full lists (D6.6)
     else:
         for relation, title in (("requiresEssentialSkill", "Essential for occupations"), ("requiresOptionalSkill", "Optional for occupations")):
-            names = _linked_names(store, f"SELECT ?name WHERE {{ ?o kg:{relation} {iri} . ?o kg:preferredLabel ?name }}")
+            names = _linked_names(store, f"SELECT DISTINCT ?o ?name WHERE {{ ?o kg:{relation} {iri} . ?o kg:preferredLabel ?name }}")
             lines.append(_list_line(title, names, cap=max_linked))
     return "\n".join(lines)
 

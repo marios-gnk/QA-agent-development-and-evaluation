@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from pyoxigraph import RdfFormat, Store
 
 from qa_agent_development_and_evaluation import config, graph2vector, graph_store, population
 from qa_agent_development_and_evaluation.graph2vector import Graph2Vector, load_or_build_index, parse_plan
@@ -115,6 +116,21 @@ def test_skill_context_lists_occupations_with_a_cap(store):
     assert "Optional for occupations (1): software tester" in text
     capped = graph2vector._list_line("Essential for occupations", ["a", "b", "c"], cap=2)
     assert capped == "Essential for occupations (3 in total; only the first 2 alphabetically are shown): a; b"
+
+
+def test_context_counts_distinct_entities_that_share_a_preferred_label():
+    # Two different occupations share the label "analyst"; the skill's context must count both.
+    turtle = f"""
+        @prefix kg: <{config.KG}> .
+        <http://ex/o1> a kg:Occupation ; kg:preferredLabel "analyst" ; kg:requiresEssentialSkill <http://ex/s> .
+        <http://ex/o2> a kg:Occupation ; kg:preferredLabel "analyst" ; kg:requiresEssentialSkill <http://ex/s> .
+        <http://ex/s> a kg:Skill ; kg:preferredLabel "analyse data" .
+    """
+    shared = Store()
+    shared.load(turtle.encode(), format=RdfFormat.TURTLE)
+    doc = next(d for d in graph2vector.build_documents(shared) if d.iri == "http://ex/s")
+    text = graph2vector.verbalize(shared, doc, max_linked=30)
+    assert "Essential for occupations (2): analyst; analyst" in text
 
 
 # --------------------------------------------------------------------------- plan parsing
